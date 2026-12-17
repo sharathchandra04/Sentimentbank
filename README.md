@@ -1,5 +1,37 @@
 # Sentimentbank
 
+## Setup
+
+```bash
+bash setup.sh
+```
+
+One-time, no prompts: checks Python, creates `.venv`, installs PyYAML,
+creates `llm_config.yaml` and `app_config.yaml` from the examples (never
+overwrites filled-in ones), creates the database, runs all tests, and
+lists exactly which config values are still dummy values to fill in.
+
+## Telegram agent
+
+Leave this running and the project works from your phone:
+
+```bash
+.venv/bin/python telegram_agent.py    # foreground; stop with Ctrl+C
+```
+
+It long-polls your Telegram bot (token and optional allowed chat id in
+`app_config.yaml` under `telegram`). Send the bot a message in the format
+
+```
+codeac10 <youtube-link>
+```
+
+and it extracts the link, adds the source, fetches the comments,
+processes them with the LLM, and replies in the chat with a summary —
+comments pulled, processed, phrases in the bank, top phrases. Any other
+message gets a reply showing the expected format. If `allowed_chat_id`
+is set, other chats are ignored.
+
 ## The application (backend only -- no UI, no web server)
 
 The app is a command-line program over one SQLite file. Sources are

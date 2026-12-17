@@ -8,3 +8,4 @@ __pycache__/
 .venv/
 app_config.yaml
 *.db
+telegram_state.json

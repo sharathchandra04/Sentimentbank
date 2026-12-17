@@ -17,6 +17,17 @@ processing:
   # sentence; fewer are stored when the comment has fewer).
   max_phrases_per_comment: 5
 
+telegram:
+  # Bot token from BotFather. Replace the dummy value to run the
+  # Telegram agent (telegram_agent.py). Never share the real token.
+  bot_token: dummy-bot-token
+  # Your Telegram chat id. If filled in, the agent only obeys messages
+  # from this chat. Strongly recommended -- leave empty only for a
+  # first test, and the agent will print the chat id it sees.
+  allowed_chat_id: ""
+  # The trigger word. A message must look like:  codeac10 <youtube-link>
+  trigger: codeac10
+
 database:
   # The SQLite file everything is stored in. Open it with any SQLite
   # browser to see sources, comments and phrases directly.

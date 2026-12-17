@@ -26,6 +26,11 @@ DEFAULTS = {
     "processing": {
         "max_phrases_per_comment": 5,
     },
+    "telegram": {
+        "bot_token": "dummy-bot-token",
+        "allowed_chat_id": "",
+        "trigger": "codeac10",
+    },
     "database": {
         "path": "sentimentbank.db",
     },
@@ -54,6 +59,19 @@ def youtube_api_key(config=None):
             "youtube.api_key dummy value with your YouTube Data API v3 key."
         )
     return key
+
+
+def telegram_bot_token(config=None):
+    """Return the Telegram bot token, or raise a clear error if dummy."""
+    if config is None:
+        config = load_app_config()
+    token = (config["telegram"].get("bot_token") or "").strip()
+    if not token or token == "dummy-bot-token":
+        raise ValueError(
+            "No real Telegram bot token. Open app_config.yaml and replace "
+            "the telegram.bot_token dummy value with the token from BotFather."
+        )
+    return token
 
 
 def database_path(config=None):
