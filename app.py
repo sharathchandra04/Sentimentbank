@@ -12,6 +12,7 @@
     python app.py phrase <id>                 a phrase, its comments, sources
     python app.py source <id>                 a source, its comments, phrases
     python app.py stats
+    python app.py backup                      upload the database to Google Drive
 
 Sources are YouTube Shorts / videos for now. Instagram comes later.
 Settings live in app_config.yaml; the LLM choice lives in llm_config.yaml.
@@ -23,6 +24,7 @@ from pathlib import Path
 
 import app_config
 import db
+import drive_backup
 import processor
 import youtube
 
@@ -192,6 +194,21 @@ def cmd_source(args):
     return 0
 
 
+def cmd_backup(args):
+    _connection, config = connect(args)
+    try:
+        result = drive_backup.backup_database(
+            config, db_path=args.db or app_config.database_path(config))
+    except Exception as error:
+        print(f"Backup failed: {error}")
+        return 1
+    print(f"Backed up to Google Drive folder '{result['folder_name']}' as {result['name']} "
+          f"({result['size_bytes']} bytes).")
+    if result.get("web_view_link"):
+        print(result["web_view_link"])
+    return 0
+
+
 def cmd_stats(args):
     connection, _config = connect(args)
     values = db.stats(connection)
@@ -217,6 +234,7 @@ def main(argv=None):
     p = sub.add_parser("phrase"); p.add_argument("id", type=int); p.set_defaults(func=cmd_phrase)
     p = sub.add_parser("source"); p.add_argument("id", type=int); p.set_defaults(func=cmd_source)
     p = sub.add_parser("stats"); p.set_defaults(func=cmd_stats)
+    p = sub.add_parser("backup"); p.set_defaults(func=cmd_backup)
 
     args = parser.parse_args(argv)
     return args.func(args)

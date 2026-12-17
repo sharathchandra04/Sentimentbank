@@ -20,17 +20,34 @@ Leave this running and the project works from your phone:
 ```
 
 It long-polls your Telegram bot (token and optional allowed chat id in
-`app_config.yaml` under `telegram`). Send the bot a message in the format
+`app_config.yaml` under `telegram`). Commands:
 
 ```
-codeac10 <youtube-link>
+codeac10 <youtube-link>          process this video / Short
+codeac10 --link <youtube-link>   same, with the --link flag
+codeac10 --backup database       upload the database to Google Drive
 ```
 
-and it extracts the link, adds the source, fetches the comments,
+A link command extracts the link, adds the source, fetches the comments,
 processes them with the LLM, and replies in the chat with a summary —
 comments pulled, processed, phrases in the bank, top phrases. Any other
-message gets a reply showing the expected format. If `allowed_chat_id`
+message gets a reply showing the command formats. If `allowed_chat_id`
 is set, other chats are ignored.
+
+## Database backup to Google Drive
+
+`codeac10 --backup database` (or `python app.py backup`) uploads a
+timestamped copy — `sentimentbank-YYYYMMDD-HHMMSS.db` — to the Drive
+folder named in `app_config.yaml` (`backup.drive_folder_name`, default
+"Sentimentbank Backups", created if missing) and replies with the Drive
+link. Nothing in Drive is ever overwritten or deleted.
+
+One-time Drive setup for your machine: in Google Cloud Console create an
+OAuth client ID (Desktop app), download its JSON, and save it as
+`google_credentials.json` in the project folder (git-ignored). The first
+backup opens your browser for consent; the token is cached in
+`google_token.json` (git-ignored) and refreshed silently after that.
+See `drive_backup.py` for the full steps.
 
 ## The application (backend only -- no UI, no web server)
 

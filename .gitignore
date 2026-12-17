@@ -9,3 +9,5 @@ __pycache__/
 app_config.yaml
 *.db
 telegram_state.json
+google_credentials.json
+google_token.json

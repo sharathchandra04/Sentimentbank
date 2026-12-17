@@ -28,6 +28,19 @@ telegram:
   # The trigger word. A message must look like:  codeac10 <youtube-link>
   trigger: codeac10
 
+backup:
+  # Where "codeac10 --backup database" uploads the database:
+  # a folder with this name in your Google Drive (created if missing).
+  drive_folder_name: Sentimentbank Backups
+  # OAuth client file for YOUR laptop's Drive access: download it once
+  # from Google Cloud Console (APIs & Services -> Credentials ->
+  # Create Credentials -> OAuth client ID -> Desktop app) and save it
+  # under this name in the project folder. Git-ignored.
+  credentials_file: google_credentials.json
+  # Created automatically after the first Drive consent in your browser.
+  # Git-ignored -- it is a login token.
+  token_file: google_token.json
+
 database:
   # The SQLite file everything is stored in. Open it with any SQLite
   # browser to see sources, comments and phrases directly.

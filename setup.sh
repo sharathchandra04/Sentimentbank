@@ -80,6 +80,11 @@ if grep -q "bot_token: dummy-bot-token" app_config.yaml; then
     echo "- app_config.yaml: telegram.bot_token is still dummy-bot-token (needed only for telegram_agent.py)."
     missing=1
 fi
+if [ ! -f google_credentials.json ]; then
+    echo "- google_credentials.json is missing (needed only for the Drive backup command)."
+    echo "  Download an OAuth client JSON (Desktop app) from Google Cloud Console and save it under that name."
+    missing=1
+fi
 if [ "$missing" -eq 0 ]; then
     echo "None -- all keys are filled in."
 fi

@@ -5,15 +5,21 @@ Run it in the foreground and leave it running:
     python telegram_agent.py
     (stop with Ctrl+C)
 
-It long-polls your Telegram bot. A message in the format
+It long-polls your Telegram bot. Commands (the trigger word is
+configurable, "codeac10" by default):
 
-    codeac10 <youtube-link>
+    codeac10 <youtube-link>          process this video / Short
+    codeac10 --link <youtube-link>   same, with the --link flag
+    codeac10 --backup database       upload the database to Google Drive
 
-starts the work: the link is extracted, added as a source, its comments
-are fetched from YouTube, processed by the LLM, and the agent replies
-in the same chat with a summary (comments pulled, comments processed,
-phrases in the bank, top phrases). Any other message gets a short reply
-showing the expected format.
+A link command starts the work: the link is extracted, added as a
+source, its comments are fetched from YouTube, processed by the LLM,
+and the agent replies in the same chat with a summary (comments pulled,
+comments processed, phrases in the bank, top phrases). The backup
+command uploads a timestamped copy of the SQLite database to the Drive
+folder named in app_config.yaml (see drive_backup.py) and replies with
+the Drive link. Any other message gets a short reply showing the
+expected formats.
 
 Settings are in app_config.yaml under "telegram":
   bot_token        from BotFather (dummy value = agent will not start)
@@ -35,6 +41,7 @@ from pathlib import Path
 
 import app_config
 import db
+import drive_backup
 import processor
 import youtube
 
@@ -46,23 +53,43 @@ DEFAULT_TRIGGER = "codeac10"
 
 
 # --------------------------------------------------------------------------
-# Message parsing:  "codeac10 <link>"  ->  the link, anything else -> None
+# Message parsing:
+#   "codeac10 <link>"            -> ("link", link)
+#   "codeac10 --link <link>"     -> ("link", link)
+#   "codeac10 --backup database" -> ("backup", None)
+#   anything else                -> None
 # --------------------------------------------------------------------------
 
 def parse_command(text, trigger=DEFAULT_TRIGGER):
-    """Extract the link from a trigger message, or return None.
+    """Parse a trigger message into (action, value), or return None.
 
-    Accepts the trigger as the first word, case-insensitive, followed by
-    exactly one link. A link pasted with text after it is not accepted --
-    the format is strict on purpose, so random chat messages never start
-    work by accident.
+    The trigger must be the first word (case-insensitive) and the rest
+    must match one command shape exactly -- strict on purpose, so random
+    chat messages never start work by accident.
     """
     if not text:
         return None
-    match = re.match(rf"^\s*{re.escape(trigger)}\s+(\S+)\s*$", text.strip(), re.IGNORECASE)
-    if not match:
+    parts = text.strip().split()
+    if len(parts) < 2 or parts[0].lower() != trigger.lower():
         return None
-    return match.group(1)
+    rest = parts[1:]
+    if len(rest) == 1 and not rest[0].startswith("--"):
+        return ("link", rest[0])
+    if len(rest) == 2 and rest[0].lower() == "--link":
+        return ("link", rest[1])
+    if rest[0].lower() == "--backup" and (
+            len(rest) == 1 or (len(rest) == 2 and rest[1].lower() == "database")):
+        return ("backup", None)
+    return None
+
+
+def help_text(trigger=DEFAULT_TRIGGER):
+    return (
+        "Commands:\n"
+        f"{trigger} <youtube-link>\n"
+        f"{trigger} --link <youtube-link>\n"
+        f"{trigger} --backup database   (uploads the database to Google Drive)"
+    )
 
 
 # --------------------------------------------------------------------------
@@ -154,19 +181,41 @@ def format_summary(result):
     return "\n".join(lines)
 
 
-def handle_message(text, chat_id, config, connection, runner=run_pipeline_for_link):
+def format_backup_summary(result):
+    lines = [
+        f"Database backed up to Google Drive folder '{result['folder_name']}' "
+        f"as {result['name']} ({result['size_bytes']} bytes)."
+    ]
+    if result.get("web_view_link"):
+        lines.append(result["web_view_link"])
+    return "\n".join(lines)
+
+
+def run_backup(config, db_path):
+    return drive_backup.backup_database(config, db_path=db_path)
+
+
+def handle_message(text, chat_id, config, connection, runner=run_pipeline_for_link,
+                   backup_runner=run_backup, db_path=None):
     """Decide the reply for one incoming message. Returns the reply text,
     or None when the message must be ignored (wrong chat)."""
     allowed = str(config["telegram"].get("allowed_chat_id") or "").strip()
     if allowed and str(chat_id) != allowed:
         return None
     trigger = config["telegram"].get("trigger") or DEFAULT_TRIGGER
-    link = parse_command(text, trigger)
-    if link is None:
-        return (f"Send me a link in this format:\n{trigger} <youtube-link>\n"
-                "and I will pull its comments and build the phrase bank.")
+    parsed = parse_command(text, trigger)
+    if parsed is None:
+        return help_text(trigger)
+    action, value = parsed
+    if action == "backup":
+        try:
+            if db_path is None:
+                db_path = app_config.database_path(config)
+            return format_backup_summary(backup_runner(config, db_path))
+        except Exception as error:  # report the failure in chat, keep polling
+            return f"Backup failed: {error}"
     try:
-        result = runner(connection, config, link)
+        result = runner(connection, config, value)
         return format_summary(result)
     except Exception as error:  # report the failure in chat, keep polling
         return f"Could not process that link: {error}"

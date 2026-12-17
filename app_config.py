@@ -26,6 +26,11 @@ DEFAULTS = {
     "processing": {
         "max_phrases_per_comment": 5,
     },
+    "backup": {
+        "drive_folder_name": "Sentimentbank Backups",
+        "credentials_file": "google_credentials.json",
+        "token_file": "google_token.json",
+    },
     "telegram": {
         "bot_token": "dummy-bot-token",
         "allowed_chat_id": "",
@@ -59,6 +64,14 @@ def youtube_api_key(config=None):
             "youtube.api_key dummy value with your YouTube Data API v3 key."
         )
     return key
+
+
+def backup_file_path(config, name):
+    """Resolve a backup-related file name against the project folder."""
+    path = Path(config["backup"][name])
+    if not path.is_absolute():
+        path = BASE_DIR / path
+    return path
 
 
 def telegram_bot_token(config=None):

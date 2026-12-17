@@ -16,11 +16,21 @@ def make_config(allowed=""):
 class ParseCommandTests(unittest.TestCase):
     def test_exact_format(self):
         link = "https://www.youtube.com/shorts/dQw4w9WgXcQ"
-        self.assertEqual(telegram_agent.parse_command(f"codeac10 {link}"), link)
+        self.assertEqual(telegram_agent.parse_command(f"codeac10 {link}"), ("link", link))
+
+    def test_link_flag_format(self):
+        link = "https://www.youtube.com/shorts/dQw4w9WgXcQ"
+        self.assertEqual(telegram_agent.parse_command(f"codeac10 --link {link}"), ("link", link))
+
+    def test_backup_format(self):
+        self.assertEqual(telegram_agent.parse_command("codeac10 --backup database"),
+                         ("backup", None))
+        self.assertEqual(telegram_agent.parse_command("CODEAC10 --BACKUP Database"),
+                         ("backup", None))
 
     def test_trigger_is_case_insensitive_and_spaces_are_ok(self):
         link = "https://youtu.be/dQw4w9WgXcQ"
-        self.assertEqual(telegram_agent.parse_command(f"  CODEAC10   {link}  "), link)
+        self.assertEqual(telegram_agent.parse_command(f"  CODEAC10   {link}  "), ("link", link))
 
     def test_anything_else_is_not_a_command(self):
         for text in (
@@ -30,6 +40,9 @@ class ParseCommandTests(unittest.TestCase):
             "please codeac10 https://youtu.be/dQw4w9WgXcQ",
             "codeac10 https://youtu.be/dQw4w9WgXcQ extra words",
             "codeac11 https://youtu.be/dQw4w9WgXcQ",
+            "codeac10 --link",
+            "codeac10 --backup videos",
+            "codeac10 --unknown https://youtu.be/dQw4w9WgXcQ",
             "",
             None,
         ):
@@ -38,7 +51,7 @@ class ParseCommandTests(unittest.TestCase):
     def test_custom_trigger(self):
         self.assertEqual(
             telegram_agent.parse_command("go https://youtu.be/dQw4w9WgXcQ", trigger="go"),
-            "https://youtu.be/dQw4w9WgXcQ",
+            ("link", "https://youtu.be/dQw4w9WgXcQ"),
         )
 
 
@@ -65,6 +78,45 @@ class HandleMessageTests(unittest.TestCase):
             "hi there", chat_id=123, config=make_config(),
             connection=None, runner=self.fake_runner)
         self.assertIn("codeac10 <youtube-link>", reply)
+        self.assertIn("codeac10 --backup database", reply)
+
+    def test_link_flag_form_runs_pipeline(self):
+        reply = telegram_agent.handle_message(
+            "codeac10 --link https://youtu.be/dQw4w9WgXcQ", chat_id=123,
+            config=make_config(), connection=None, runner=self.fake_runner)
+        self.assertIn("A Funny Video", reply)
+
+    def fake_backup_runner(self, config, db_path):
+        return {"name": "sentimentbank-20261217-130000.db",
+                "folder_name": "Sentimentbank Backups",
+                "web_view_link": "https://drive.google.com/file/d/xyz/view",
+                "size_bytes": 12345}
+
+    def test_backup_command_uploads_and_reports_link(self):
+        reply = telegram_agent.handle_message(
+            "codeac10 --backup database", chat_id=123, config=make_config(),
+            connection=None, runner=self.fake_runner,
+            backup_runner=self.fake_backup_runner, db_path="/tmp/whatever.db")
+        self.assertIn("Sentimentbank Backups", reply)
+        self.assertIn("sentimentbank-20261217-130000.db", reply)
+        self.assertIn("https://drive.google.com/file/d/xyz/view", reply)
+
+    def test_backup_failure_is_reported_not_raised(self):
+        def failing_backup(config, db_path):
+            raise ValueError("Missing google_credentials.json")
+        reply = telegram_agent.handle_message(
+            "codeac10 --backup database", chat_id=123, config=make_config(),
+            connection=None, runner=self.fake_runner,
+            backup_runner=failing_backup, db_path="/tmp/whatever.db")
+        self.assertIn("Backup failed", reply)
+        self.assertIn("google_credentials.json", reply)
+
+    def test_backup_from_wrong_chat_is_ignored(self):
+        reply = telegram_agent.handle_message(
+            "codeac10 --backup database", chat_id=999,
+            config=make_config(allowed="123"), connection=None,
+            runner=self.fake_runner, backup_runner=self.fake_backup_runner)
+        self.assertIsNone(reply)
 
     def test_wrong_chat_is_ignored(self):
         reply = telegram_agent.handle_message(
