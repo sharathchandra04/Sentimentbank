@@ -1,0 +1,238 @@
+# Sentimentbank -- LLM configuration.
+#
+# "current_model" is the chosen model. Its value must be the "key" of one
+# entry in the "models" list below -- that is what a UI dropdown writes.
+#
+# Every model has its OWN api_key in its own entry, plus every other
+# detail needed to connect to it (provider, model name, base_url,
+# api_style, temperature, max_tokens). Replace "dummy-api-key" with the
+# real key for each model you want to use -- only the chosen model's
+# key is needed for a run.
+#
+# This file is git-ignored once it holds real keys. The tracked template
+# with dummy keys is llm_config.example.yaml.
+
+current_model: groq-gpt-oss-120b
+models:
+- key: groq-gpt-oss-120b
+  label: Groq — GPT-OSS 120B (free tier)
+  provider: groq
+  model: openai/gpt-oss-120b
+  api_style: openai
+  base_url: https://api.groq.com/openai/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: groq-gpt-oss-20b
+  label: Groq — GPT-OSS 20B (free tier)
+  provider: groq
+  model: openai/gpt-oss-20b
+  api_style: openai
+  base_url: https://api.groq.com/openai/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: groq-llama-3.3-70b
+  label: Groq — Llama 3.3 70B Versatile
+  provider: groq
+  model: llama-3.3-70b-versatile
+  api_style: openai
+  base_url: https://api.groq.com/openai/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: groq-llama-3.1-8b
+  label: Groq — Llama 3.1 8B Instant
+  provider: groq
+  model: llama-3.1-8b-instant
+  api_style: openai
+  base_url: https://api.groq.com/openai/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: groq-qwen3-32b
+  label: Groq — Qwen3 32B
+  provider: groq
+  model: qwen/qwen3-32b
+  api_style: openai
+  base_url: https://api.groq.com/openai/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: openai-gpt-4o
+  label: OpenAI — GPT-4o
+  provider: openai
+  model: gpt-4o
+  api_style: openai
+  base_url: https://api.openai.com/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: openai-gpt-4o-mini
+  label: OpenAI — GPT-4o mini
+  provider: openai
+  model: gpt-4o-mini
+  api_style: openai
+  base_url: https://api.openai.com/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: openai-gpt-5
+  label: OpenAI — GPT-5
+  provider: openai
+  model: gpt-5
+  api_style: openai
+  base_url: https://api.openai.com/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: openai-gpt-5-mini
+  label: OpenAI — GPT-5 mini
+  provider: openai
+  model: gpt-5-mini
+  api_style: openai
+  base_url: https://api.openai.com/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: claude-sonnet-4.5
+  label: Anthropic — Claude Sonnet 4.5
+  provider: anthropic
+  model: claude-sonnet-4-5
+  api_style: anthropic
+  base_url: https://api.anthropic.com/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+  anthropic_version: '2023-06-01'
+- key: claude-haiku-4.5
+  label: Anthropic — Claude Haiku 4.5
+  provider: anthropic
+  model: claude-haiku-4-5
+  api_style: anthropic
+  base_url: https://api.anthropic.com/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+  anthropic_version: '2023-06-01'
+- key: claude-opus-4.5
+  label: Anthropic — Claude Opus 4.5
+  provider: anthropic
+  model: claude-opus-4-5
+  api_style: anthropic
+  base_url: https://api.anthropic.com/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+  anthropic_version: '2023-06-01'
+- key: gemini-2.5-flash
+  label: Google — Gemini 2.5 Flash
+  provider: google
+  model: gemini-2.5-flash
+  api_style: google
+  base_url: https://generativelanguage.googleapis.com/v1beta
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+  api_version: v1beta
+- key: gemini-2.5-pro
+  label: Google — Gemini 2.5 Pro
+  provider: google
+  model: gemini-2.5-pro
+  api_style: google
+  base_url: https://generativelanguage.googleapis.com/v1beta
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+  api_version: v1beta
+- key: gemini-2.5-flash-lite
+  label: Google — Gemini 2.5 Flash-Lite
+  provider: google
+  model: gemini-2.5-flash-lite
+  api_style: google
+  base_url: https://generativelanguage.googleapis.com/v1beta
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+  api_version: v1beta
+- key: grok-4
+  label: xAI — Grok 4
+  provider: xai
+  model: grok-4
+  api_style: openai
+  base_url: https://api.x.ai/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: grok-3
+  label: xAI — Grok 3
+  provider: xai
+  model: grok-3
+  api_style: openai
+  base_url: https://api.x.ai/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: grok-3-mini
+  label: xAI — Grok 3 Mini
+  provider: xai
+  model: grok-3-mini
+  api_style: openai
+  base_url: https://api.x.ai/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: deepseek-chat
+  label: DeepSeek — Chat (V3)
+  provider: deepseek
+  model: deepseek-chat
+  api_style: openai
+  base_url: https://api.deepseek.com/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: deepseek-reasoner
+  label: DeepSeek — Reasoner (R1)
+  provider: deepseek
+  model: deepseek-reasoner
+  api_style: openai
+  base_url: https://api.deepseek.com/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: openrouter-claude-sonnet
+  label: OpenRouter — Claude Sonnet 4.5
+  provider: openrouter
+  model: anthropic/claude-sonnet-4.5
+  api_style: openai
+  base_url: https://openrouter.ai/api/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: openrouter-gpt-4o
+  label: OpenRouter — GPT-4o
+  provider: openrouter
+  model: openai/gpt-4o
+  api_style: openai
+  base_url: https://openrouter.ai/api/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: openrouter-llama-3.3-70b
+  label: OpenRouter — Llama 3.3 70B Instruct
+  provider: openrouter
+  model: meta-llama/llama-3.3-70b-instruct
+  api_style: openai
+  base_url: https://openrouter.ai/api/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000
+- key: openrouter-gemini-flash
+  label: OpenRouter — Gemini 2.5 Flash
+  provider: openrouter
+  model: google/gemini-2.5-flash
+  api_style: openai
+  base_url: https://openrouter.ai/api/v1
+  api_key: dummy-api-key
+  temperature: 0.2
+  max_tokens: 1000

@@ -1,0 +1,23 @@
+# Sentimentbank -- application configuration.
+# Copy to app_config.yaml and fill in your own values.
+# app_config.yaml is git-ignored because it will hold a real API key.
+
+youtube:
+  # Your YouTube Data API v3 key (free from Google Cloud Console).
+  # Replace the dummy value -- fetching will not run with it.
+  api_key: dummy-api-key
+  # How comments are ordered when pulled: "relevance" = top comments
+  # first, "time" = newest first.
+  order: relevance
+  # Maximum comments to pull per source video.
+  max_comments_per_source: 500
+
+processing:
+  # Maximum funny phrases to extract per comment (a comment is one
+  # sentence; fewer are stored when the comment has fewer).
+  max_phrases_per_comment: 5
+
+database:
+  # The SQLite file everything is stored in. Open it with any SQLite
+  # browser to see sources, comments and phrases directly.
+  path: sentimentbank.db
