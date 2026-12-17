@@ -19,8 +19,11 @@ Leave this running and the project works from your phone:
 .venv/bin/python telegram_agent.py    # foreground; stop with Ctrl+C
 ```
 
-It long-polls your Telegram bot (token and optional allowed chat id in
-`app_config.yaml` under `telegram`). Commands:
+It long-polls your Telegram bot (token and allowed chat id in
+`app_config.yaml` under `telegram`). `allowed_chat_id` is required
+before any command runs -- until it is set the agent runs nothing and
+replies with the sender's own chat id, which is how you learn yours
+on first setup. Commands:
 
 ```
 codeac10 <youtube-link>          process this video / Short
@@ -31,8 +34,8 @@ codeac10 --backup database       upload the database to Google Drive
 A link command extracts the link, adds the source, fetches the comments,
 processes them with the LLM, and replies in the chat with a summary —
 comments pulled, processed, phrases in the bank, top phrases. Any other
-message gets a reply showing the command formats. If `allowed_chat_id`
-is set, other chats are ignored.
+message gets a reply showing the command formats. Messages from any
+other chat are ignored.
 
 ## Database backup to Google Drive
 
@@ -79,7 +82,7 @@ many-to-many link). Processing (`processor.py`) runs each comment through
 the conversation layer below; a bad LLM reply marks that one comment
 failed and the batch carries on.
 
-Run all tests: `python -m unittest discover -p "test_*.py"` (34 tests,
+Run all tests: `python -m unittest discover -p "test_*.py"` (56 tests,
 offline, no keys needed).
 
 ## Choosing an LLM — llm_config.yaml

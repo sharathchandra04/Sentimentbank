@@ -21,9 +21,10 @@ telegram:
   # Bot token from BotFather. Replace the dummy value to run the
   # Telegram agent (telegram_agent.py). Never share the real token.
   bot_token: dummy-bot-token
-  # Your Telegram chat id. If filled in, the agent only obeys messages
-  # from this chat. Strongly recommended -- leave empty only for a
-  # first test, and the agent will print the chat id it sees.
+  # Your Telegram chat id -- REQUIRED before any command runs. The
+  # agent only obeys messages from this chat. To learn yours: start
+  # the agent with this empty and message the bot once; it runs
+  # nothing and replies with your chat id. Fill it in and restart.
   allowed_chat_id: ""
   # The trigger word. A message must look like:  codeac10 <youtube-link>
   trigger: codeac10

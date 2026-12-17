@@ -8,7 +8,7 @@ import unittest
 import telegram_agent
 
 
-def make_config(allowed=""):
+def make_config(allowed="123"):
     return {"telegram": {"trigger": "codeac10", "allowed_chat_id": allowed,
                          "bot_token": "dummy-bot-token"}}
 
@@ -111,6 +111,24 @@ class HandleMessageTests(unittest.TestCase):
         self.assertIn("Backup failed", reply)
         self.assertIn("google_credentials.json", reply)
 
+    def test_no_allowed_chat_configured_runs_nothing(self):
+        # Secure default: until allowed_chat_id is set, even a perfect
+        # command (link or backup) must not run -- anyone who finds the
+        # bot could otherwise trigger it and, for backup, receive the
+        # Drive link to the database. The reply carries only the
+        # sender's own chat id, for first-time setup.
+        for text in ("codeac10 https://youtu.be/dQw4w9WgXcQ",
+                     "codeac10 --backup database"):
+            reply = telegram_agent.handle_message(
+                text, chat_id=123, config=make_config(allowed=""),
+                connection=None, runner=self.fake_runner,
+                backup_runner=self.fake_backup_runner,
+                db_path="/tmp/whatever.db")
+            self.assertIn("no allowed_chat_id", reply)
+            self.assertIn("Your chat id is 123", reply)
+            self.assertNotIn("drive.google.com", reply)
+            self.assertNotIn("Done:", reply)
+
     def test_backup_from_wrong_chat_is_ignored(self):
         reply = telegram_agent.handle_message(
             "codeac10 --backup database", chat_id=999,
@@ -150,3 +168,4 @@ class HandleMessageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

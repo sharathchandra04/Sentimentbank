@@ -23,7 +23,10 @@ expected formats.
 
 Settings are in app_config.yaml under "telegram":
   bot_token        from BotFather (dummy value = agent will not start)
-  allowed_chat_id  if set, only this chat is obeyed. Recommended.
+  allowed_chat_id  required before any command runs: only this chat is
+                   obeyed. Until it is set, the agent runs nothing and
+                   replies with the sender's own chat id so the owner
+                   can fill it in (first-message setup).
   trigger          the trigger word, "codeac10" by default.
 
 The last seen update id is kept in telegram_state.json (git-ignored), so
@@ -200,7 +203,20 @@ def handle_message(text, chat_id, config, connection, runner=run_pipeline_for_li
     """Decide the reply for one incoming message. Returns the reply text,
     or None when the message must be ignored (wrong chat)."""
     allowed = str(config["telegram"].get("allowed_chat_id") or "").strip()
-    if allowed and str(chat_id) != allowed:
+    if not allowed:
+        # Secure default: with no allowed chat configured, ANYONE who
+        # finds the bot could otherwise run commands -- including
+        # --backup, whose reply carries the Drive link to the database.
+        # Run nothing; tell the sender only their own chat id, which is
+        # how the owner learns the value to put in app_config.yaml.
+        return (
+            "Not set up yet: no allowed_chat_id is configured, so I run "
+            "no commands.\n"
+            f"Your chat id is {chat_id}. If you are the owner, put it in "
+            "app_config.yaml under telegram.allowed_chat_id, restart "
+            "telegram_agent.py, and send the command again."
+        )
+    if str(chat_id) != allowed:
         return None
     trigger = config["telegram"].get("trigger") or DEFAULT_TRIGGER
     parsed = parse_command(text, trigger)

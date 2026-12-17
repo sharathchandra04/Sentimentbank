@@ -80,6 +80,11 @@ if grep -q "bot_token: dummy-bot-token" app_config.yaml; then
     echo "- app_config.yaml: telegram.bot_token is still dummy-bot-token (needed only for telegram_agent.py)."
     missing=1
 fi
+if grep -q 'allowed_chat_id: ""' app_config.yaml; then
+    echo "- app_config.yaml: telegram.allowed_chat_id is empty (required before Telegram commands run)."
+    echo "  Start telegram_agent.py once and message the bot: it replies with your chat id. Fill it in and restart."
+    missing=1
+fi
 if [ ! -f google_credentials.json ]; then
     echo "- google_credentials.json is missing (needed only for the Drive backup command)."
     echo "  Download an OAuth client JSON (Desktop app) from Google Cloud Console and save it under that name."
