@@ -1,5 +1,16 @@
 # Sentimentbank
 
+## Logging
+
+Everything logs at every level (DEBUG, INFO, WARNING, ERROR) to the
+console **and** to a file — `sentimentbank.log` in the project folder
+(settings in `app_config.yaml` under `logging`; set `level: DEBUG` to
+also keep the DEBUG lines). The file rolls: at 1 MB the current log is
+archived as `sentimentbank.log.1`, older archives shift to `.2`, `.3`,
+… and 5 archives are kept (`max_bytes` / `backup_count` in the config).
+Processing failures, 429 waits and retries, fetches, Telegram messages
+and backups are all recorded; keys and tokens are never logged.
+
 ## Setup
 
 ```bash

@@ -221,6 +221,14 @@ codeac10 --backup database        upload the database to Google Drive
 | Max comments per video | `app_config.yaml` | `youtube.max_comments_per_source` |
 | Max phrases per comment | `app_config.yaml` | `processing.max_phrases_per_comment` |
 | Database location | `app_config.yaml` | `database.path` (default `sentimentbank.db`) |
+| Log level / file / roll size | `app_config.yaml` | `logging.level` / `logging.file` / `logging.max_bytes` / `logging.backup_count` |
+
+Logs: everything is logged at every level to the console and to
+`sentimentbank.log`. When that file reaches `max_bytes` (default 1 MB)
+it is archived as `sentimentbank.log.1`, older ones shift up, and
+`backup_count` (default 5) archives are kept. When something fails,
+the log file is the first place to look — and the file to send when
+asking for help.
 
 Files you should never commit (already git-ignored):
 `llm_config.yaml`, `app_config.yaml`, `google_credentials.json`,

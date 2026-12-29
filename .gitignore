@@ -11,3 +11,4 @@ app_config.yaml
 telegram_state.json
 google_credentials.json
 google_token.json
+*.log

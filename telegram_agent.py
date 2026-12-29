@@ -35,6 +35,7 @@ Only the Python standard library plus PyYAML are used.
 """
 
 import json
+import logging
 import re
 import time
 import urllib.error
@@ -45,7 +46,10 @@ from pathlib import Path
 import app_config
 import db
 import drive_backup
+import logging_setup
 import processor
+
+logger = logging.getLogger(__name__)
 import youtube
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -260,6 +264,7 @@ def save_offset(offset):
 
 def poll_forever():
     config = app_config.load_app_config()
+    logging_setup.setup_logging(config)
     token = app_config.telegram_bot_token(config)  # raises clearly if dummy
     connection = db.connect(app_config.database_path(config))
     trigger = config["telegram"].get("trigger") or DEFAULT_TRIGGER
@@ -272,6 +277,7 @@ def poll_forever():
             updates = get_updates(token, offset)
         except Exception as error:
             print(f"Poll error: {error} -- retrying in 5 seconds")
+            logger.error("Poll error: %s", error)
             time.sleep(5)
             continue
         for update in updates:
@@ -285,12 +291,15 @@ def poll_forever():
             reply = handle_message(text, chat_id, config, connection)
             if reply is None:
                 print(f"Ignored message from chat {chat_id} (not the allowed chat).")
+                logger.warning("Ignored message from chat %s (not the allowed chat)", chat_id)
                 continue
             print(f"Chat {chat_id}: {text[:80]!r}")
+            logger.info("Message from chat %s: %r", chat_id, text[:120])
             try:
                 send_message(token, chat_id, reply)
             except Exception as error:
                 print(f"Could not send reply: {error}")
+                logger.error("Could not send reply to chat %s: %s", chat_id, error)
 
 
 if __name__ == "__main__":

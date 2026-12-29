@@ -26,6 +26,7 @@ Only the Python standard library is used.
 """
 
 import json
+import logging
 import time
 import urllib.error
 import urllib.parse
@@ -42,6 +43,8 @@ UPLOAD_API = "https://www.googleapis.com/upload/drive/v3"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 SCOPE = "https://www.googleapis.com/auth/drive.file"
+
+logger = logging.getLogger(__name__)
 FOLDER_MIME = "application/vnd.google-apps.folder"
 
 
@@ -241,6 +244,8 @@ def backup_database(config=None, db_path=None):
     access_token = get_access_token(config)
     folder_id = find_or_create_folder(access_token, folder_name)
     uploaded = upload_file(access_token, db_file, drive_name, folder_id)
+    logger.info("Backed up %s (%d bytes) to Drive folder '%s'",
+                drive_name, db_file.stat().st_size, folder_name)
     return {
         "name": drive_name,
         "folder_name": folder_name,

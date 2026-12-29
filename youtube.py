@@ -16,12 +16,15 @@ comments only.
 """
 
 import json
+import logging
 import re
 import urllib.error
 import urllib.parse
 import urllib.request
 
 API_BASE = "https://www.googleapis.com/youtube/v3"
+
+logger = logging.getLogger(__name__)
 
 _VIDEO_ID = r"([A-Za-z0-9_-]{11})"
 _PATTERNS = [
@@ -125,4 +128,6 @@ def fetch_comments(video_id, api_key, order="relevance", max_comments=30):
         page_token = data.get("nextPageToken")
         if not page_token:
             break
+    logger.info("Fetched %d comments for video %s (order=%s, cap=%d)",
+                len(comments), video_id, order, max_comments)
     return comments

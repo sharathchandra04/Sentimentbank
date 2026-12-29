@@ -15,10 +15,13 @@ tag set, so one sloppy LLM reply cannot poison the bank's shape.
 """
 
 import json
+import logging
 
 import db
 import prompts
 from conversation import LLMConversation
+
+logger = logging.getLogger(__name__)
 
 
 def parse_llm_json(reply_text):
@@ -88,6 +91,7 @@ def process_comments(connection, conversation=None, max_phrases=prompts.DEFAULT_
     conversation.start()
 
     pending = db.unprocessed_comments(connection, limit=limit)
+    logger.info("Processing %d comments", len(pending))
     report = {"comments": 0, "phrases_stored": 0, "failed": 0}
     for comment in pending:
         try:
@@ -118,4 +122,7 @@ def process_comments(connection, conversation=None, max_phrases=prompts.DEFAULT_
         except Exception as error:  # one bad comment must not kill the batch
             db.mark_comment_failed(connection, comment["id"], error)
             report["failed"] += 1
+            logger.warning("Comment %d failed: %s", comment["id"], error)
+    logger.info("Processing finished: %(comments)d processed, "
+                "%(phrases_stored)d phrase links stored, %(failed)d failed", report)
     return report

@@ -20,14 +20,18 @@ Settings live in app_config.yaml; the LLM choice lives in llm_config.yaml.
 """
 
 import argparse
+import logging
 import sys
 from pathlib import Path
 
 import app_config
 import db
 import drive_backup
+import logging_setup
 import processor
 import youtube
+
+logger = logging.getLogger(__name__)
 
 
 def connect(args):
@@ -268,7 +272,11 @@ def main(argv=None):
     p = sub.add_parser("backup"); p.set_defaults(func=cmd_backup)
 
     args = parser.parse_args(argv)
-    return args.func(args)
+    logging_setup.setup_logging()
+    logger.info("Command: %s", args.command)
+    result = args.func(args)
+    logger.info("Done: %s (exit %s)", args.command, result)
+    return result
 
 
 if __name__ == "__main__":

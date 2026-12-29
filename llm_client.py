@@ -41,6 +41,7 @@ Python standard library.
 
 import argparse
 import json
+import logging
 import sys
 import urllib.error
 import urllib.request
@@ -58,6 +59,8 @@ CONFIG_FILE = BASE_DIR / "llm_config.yaml"
 
 DUMMY_KEY = "dummy-api-key"
 DEFAULT_SYSTEM = "You are a helpful assistant."
+
+logger = logging.getLogger(__name__)
 
 
 # --------------------------------------------------------------------------
@@ -168,13 +171,16 @@ def post_json(url, headers, payload):
     request.add_header("User-Agent", USER_AGENT)
     for name, value in headers.items():
         request.add_header(name, value)
+    logger.debug("POST %s", url)
     try:
         with urllib.request.urlopen(request, timeout=120) as response:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as error:
         detail = error.read().decode("utf-8", errors="replace")[:500]
+        logger.error("LLM request failed: HTTP %s from %s", error.code, url)
         raise RuntimeError(f"LLM request failed: HTTP {error.code} from {url}\n{detail}") from error
     except urllib.error.URLError as error:
+        logger.error("LLM request failed: could not reach %s (%s)", url, error.reason)
         raise RuntimeError(f"LLM request failed: could not reach {url} ({error.reason})") from error
 
 
@@ -302,6 +308,12 @@ def main(argv=None):
     parser.add_argument("--set", metavar="KEY", help="choose a model by its key and save it to the config")
     parser.add_argument("--ask", metavar="PROMPT", help="send a prompt to the chosen model (live call)")
     args = parser.parse_args(argv)
+
+    try:
+        import logging_setup
+        logging_setup.setup_logging()
+    except Exception:
+        pass  # the connector must still work if app config is unavailable
 
     if args.list:
         current = load_config()["current_model"]

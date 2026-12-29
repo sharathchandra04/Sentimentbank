@@ -34,6 +34,12 @@ DEFAULTS = {
         "credentials_file": "google_credentials.json",
         "token_file": "google_token.json",
     },
+    "logging": {
+        "level": "INFO",
+        "file": "sentimentbank.log",
+        "max_bytes": 1000000,
+        "backup_count": 5,
+    },
     "telegram": {
         "bot_token": "dummy-bot-token",
         "allowed_chat_id": "",

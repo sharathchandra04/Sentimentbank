@@ -20,10 +20,13 @@ The actual sending goes through llm_client.chat(), so whichever model is
 chosen in llm_config.yaml is the one answering.
 """
 
+import logging
 import time
 
 import llm_client
 import prompts
+
+logger = logging.getLogger(__name__)
 
 REMIND_EVERY = 10
 
@@ -109,6 +112,7 @@ class LLMConversation:
         else:
             full_text = query_text
         if self.delay_seconds and self.queries_sent > 0:
+            logger.debug("Pacing: waiting %ss before the next call", self.delay_seconds)
             self._sleep(self.delay_seconds)
         reply = self._send_with_retries(full_text)
         self.queries_sent = query_number
@@ -127,6 +131,8 @@ class LLMConversation:
                 if "HTTP 429" not in str(error) or retries_left <= 0:
                     raise
                 retries_left -= 1
+                logger.warning("Rate limited (429); waiting %ss and retrying "
+                               "(%d retries left)", wait, retries_left)
                 self._sleep(wait)
                 wait *= 2
 
