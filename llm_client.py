@@ -153,11 +153,19 @@ def get_api_key(entry):
 # One small HTTP helper every provider uses
 # --------------------------------------------------------------------------
 
+# Some providers sit behind Cloudflare, which rejects the default
+# "Python-urllib" User-Agent with HTTP 403 / error code 1010 (seen live
+# from Groq, 2026-12-29). Always send a normal browser-style User-Agent.
+USER_AGENT = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+              "(KHTML, like Gecko) Chrome/120.0 Safari/537.36 Sentimentbank/1.0")
+
+
 def post_json(url, headers, payload):
     """POST JSON and return the parsed JSON reply. Keys are never logged."""
     body = json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(url, data=body, method="POST")
     request.add_header("Content-Type", "application/json")
+    request.add_header("User-Agent", USER_AGENT)
     for name, value in headers.items():
         request.add_header(name, value)
     try:

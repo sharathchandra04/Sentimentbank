@@ -120,6 +120,14 @@ class ConnectionTests(unittest.TestCase):
         self.assertEqual(captured["payload"]["model"], entry["model"])
         self.assertEqual(captured["payload"]["messages"][-1]["content"], "Say hello")
 
+    def test_user_agent_is_not_python_urllib(self):
+        # Regression (2026-12-29): Groq's Cloudflare rejected the default
+        # Python-urllib User-Agent with HTTP 403, error code 1010.
+        _entry, captured, _text = self.run_one("groq-gpt-oss-120b")
+        user_agent = captured["headers"].get("user-agent", "")
+        self.assertTrue(user_agent)
+        self.assertNotIn("Python-urllib", user_agent)
+
     def test_anthropic_request_shape(self):
         entry, captured, _text = self.run_one("claude-sonnet-4.5")
         self.assertEqual(captured["url"], "https://api.anthropic.com/v1/messages")
