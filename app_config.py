@@ -21,10 +21,13 @@ DEFAULTS = {
     "youtube": {
         "api_key": DUMMY_KEY,
         "order": "relevance",
-        "max_comments_per_source": 500,
+        "max_comments_per_source": 30,
     },
     "processing": {
         "max_phrases_per_comment": 5,
+        "delay_seconds_between_calls": 3,
+        "rate_limit_retries": 3,
+        "rate_limit_backoff_seconds": 20,
     },
     "backup": {
         "drive_folder_name": "Sentimentbank Backups",

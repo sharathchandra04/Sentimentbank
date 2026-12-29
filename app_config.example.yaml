@@ -9,13 +9,22 @@ youtube:
   # How comments are ordered when pulled: "relevance" = top comments
   # first, "time" = newest first.
   order: relevance
-  # Maximum comments to pull per source video.
-  max_comments_per_source: 500
+  # How many comments to pull per source video: only the TOP 30.
+  # With order "relevance" these are the video's top comments, which
+  # are the ones worth mining -- and 30 keeps a source well inside
+  # free-tier LLM rate limits.
+  max_comments_per_source: 30
 
 processing:
   # Maximum funny phrases to extract per comment (a comment is one
   # sentence; fewer are stored when the comment has fewer).
   max_phrases_per_comment: 5
+  # Pacing, so big batches stay under free-tier rate limits: a pause
+  # between LLM calls, and on a 429 reply the same comment is retried
+  # after a growing wait (20s, 40s, 80s, ...) instead of failing.
+  delay_seconds_between_calls: 3
+  rate_limit_retries: 3
+  rate_limit_backoff_seconds: 20
 
 telegram:
   # Bot token from BotFather. Replace the dummy value to run the

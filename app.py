@@ -125,12 +125,23 @@ def cmd_import_comments(args):
     return 0
 
 
+def pacing_kwargs(config):
+    """Rate-limit pacing for processing, from app_config.yaml."""
+    processing = config["processing"]
+    return {
+        "delay_seconds": processing.get("delay_seconds_between_calls", 3),
+        "rate_limit_retries": processing.get("rate_limit_retries", 3),
+        "rate_limit_backoff_seconds": processing.get("rate_limit_backoff_seconds", 20),
+    }
+
+
 def cmd_process(args):
     connection, config = connect(args)
     report = processor.process_comments(
         connection,
         max_phrases=config["processing"]["max_phrases_per_comment"],
         limit=args.limit,
+        **pacing_kwargs(config),
     )
     print(f"Processed {report['comments']} comments, "
           f"stored {report['phrases_stored']} phrase links, "
@@ -148,6 +159,7 @@ def cmd_retry_failed(args):
         connection,
         max_phrases=config["processing"]["max_phrases_per_comment"],
         limit=args.limit,
+        **pacing_kwargs(config),
     )
     print(f"Processed {report['comments']} comments, "
           f"stored {report['phrases_stored']} phrase links, "

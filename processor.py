@@ -70,10 +70,21 @@ def _join_field(value):
 
 
 def process_comments(connection, conversation=None, max_phrases=prompts.DEFAULT_MAX_PHRASES,
-                     limit=None):
-    """Process every unprocessed comment. Returns a small report dict."""
+                     limit=None, delay_seconds=None, rate_limit_retries=None,
+                     rate_limit_backoff_seconds=None):
+    """Process every unprocessed comment. Returns a small report dict.
+
+    The pacing arguments are passed to the conversation when one is
+    created here; None means "use the conversation defaults"."""
     if conversation is None:
-        conversation = LLMConversation(max_phrases=max_phrases)
+        pacing = {}
+        if delay_seconds is not None:
+            pacing["delay_seconds"] = delay_seconds
+        if rate_limit_retries is not None:
+            pacing["rate_limit_retries"] = rate_limit_retries
+        if rate_limit_backoff_seconds is not None:
+            pacing["rate_limit_backoff_seconds"] = rate_limit_backoff_seconds
+        conversation = LLMConversation(max_phrases=max_phrases, **pacing)
     conversation.start()
 
     pending = db.unprocessed_comments(connection, limit=limit)

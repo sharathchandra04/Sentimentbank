@@ -20,23 +20,45 @@ The actual sending goes through llm_client.chat(), so whichever model is
 chosen in llm_config.yaml is the one answering.
 """
 
+import time
+
 import llm_client
 import prompts
 
 REMIND_EVERY = 10
+
+# Pacing defaults. The conversation itself does not pace unless asked;
+# the app passes pacing values from app_config.yaml (delay 3s, retries
+# on) so big batches stay under free-tier rate limits. A 429 (rate
+# limit) is retried with a growing wait instead of failing the comment
+# at once; other errors still fail immediately.
+DEFAULT_DELAY_SECONDS = 0
+DEFAULT_RATE_LIMIT_RETRIES = 3
+DEFAULT_RATE_LIMIT_BACKOFF_SECONDS = 20
 
 
 class LLMConversation:
     """One conversation with the chosen LLM, with goal reminders built in."""
 
     def __init__(self, model_key=None, max_phrases=prompts.DEFAULT_MAX_PHRASES,
-                 remind_every=REMIND_EVERY, send=None):
+                 remind_every=REMIND_EVERY, send=None,
+                 delay_seconds=DEFAULT_DELAY_SECONDS,
+                 rate_limit_retries=DEFAULT_RATE_LIMIT_RETRIES,
+                 rate_limit_backoff_seconds=DEFAULT_RATE_LIMIT_BACKOFF_SECONDS,
+                 sleep=None):
         self.model_key = model_key
         self.max_phrases = max_phrases
         self.remind_every = remind_every
         # `send` is injectable so tests can run offline; by default it is
         # the real llm_client.chat.
         self._send = send or self._send_with_llm_client
+        # Pacing: a pause between calls, and retries with growing waits
+        # when the provider answers 429 (rate limit). `sleep` is
+        # injectable so tests do not actually wait.
+        self.delay_seconds = delay_seconds
+        self.rate_limit_retries = rate_limit_retries
+        self.rate_limit_backoff_seconds = rate_limit_backoff_seconds
+        self._sleep = sleep or time.sleep
         self.queries_sent = 0
         self.reminders_sent = 0
         self.started = False
@@ -86,9 +108,27 @@ class LLMConversation:
             self.reminders_sent += 1
         else:
             full_text = query_text
-        reply = self._send(full_text)
+        if self.delay_seconds and self.queries_sent > 0:
+            self._sleep(self.delay_seconds)
+        reply = self._send_with_retries(full_text)
         self.queries_sent = query_number
         return reply
+
+    def _send_with_retries(self, full_text):
+        """Send one query. On a 429 rate-limit reply, wait and retry the
+        SAME query (backoff: backoff, backoff*2, backoff*4, ...). Any
+        other error, or running out of retries, raises as before."""
+        wait = self.rate_limit_backoff_seconds
+        retries_left = self.rate_limit_retries
+        while True:
+            try:
+                return self._send(full_text)
+            except RuntimeError as error:
+                if "HTTP 429" not in str(error) or retries_left <= 0:
+                    raise
+                retries_left -= 1
+                self._sleep(wait)
+                wait *= 2
 
     def extract(self, comment):
         """Process one comment (one query) and return the LLM's reply text.

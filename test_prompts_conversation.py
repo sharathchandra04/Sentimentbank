@@ -48,6 +48,55 @@ class FakeSend:
         return f"reply-{len(self.sent)}"
 
 
+class PacingTests(unittest.TestCase):
+    """429 handling: wait and retry the same query; delay between calls."""
+
+    def make(self, send, **kwargs):
+        kwargs.setdefault("sleep", lambda seconds: self.sleeps.append(seconds))
+        self.sleeps = []
+        conv = conversation_module.LLMConversation(send=send, **kwargs)
+        conv.start()
+        return conv
+
+    def test_rate_limit_is_retried_with_growing_waits(self):
+        attempts = []
+        def flaky(prompt_text):
+            attempts.append(prompt_text)
+            if len(attempts) < 3:
+                raise RuntimeError("LLM request failed: HTTP 429 from groq")
+            return "the reply"
+        conv = self.make(flaky, delay_seconds=0, rate_limit_backoff_seconds=20)
+        self.assertEqual(conv.extract("a comment"), "the reply")
+        self.assertEqual(len(attempts), 3)
+        self.assertEqual(self.sleeps, [20, 40])
+
+    def test_rate_limit_gives_up_after_retries(self):
+        def always_limited(prompt_text):
+            raise RuntimeError("LLM request failed: HTTP 429 from groq")
+        conv = self.make(always_limited, delay_seconds=0, rate_limit_retries=2,
+                         rate_limit_backoff_seconds=5)
+        with self.assertRaisesRegex(RuntimeError, "429"):
+            conv.extract("a comment")
+        self.assertEqual(self.sleeps, [5, 10])
+
+    def test_other_errors_are_not_retried(self):
+        calls = []
+        def broken(prompt_text):
+            calls.append(prompt_text)
+            raise RuntimeError("LLM request failed: HTTP 403 from groq")
+        conv = self.make(broken, delay_seconds=0)
+        with self.assertRaisesRegex(RuntimeError, "403"):
+            conv.extract("a comment")
+        self.assertEqual(len(calls), 1)
+
+    def test_delay_applies_between_calls_not_before_the_first(self):
+        conv = self.make(FakeSend(), delay_seconds=3)
+        conv.extract("one")
+        conv.extract("two")
+        conv.extract("three")
+        self.assertEqual(self.sleeps, [3, 3])
+
+
 class ReminderScheduleTests(unittest.TestCase):
     def make_conversation(self, **kwargs):
         fake = FakeSend()

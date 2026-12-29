@@ -156,8 +156,12 @@ def run_pipeline_for_link(connection, config, url):
             added += 1
     db.set_source_status(connection, source["id"], "fetched", title=title)
 
+    processing = config["processing"]
     report = processor.process_comments(
-        connection, max_phrases=config["processing"]["max_phrases_per_comment"])
+        connection, max_phrases=processing["max_phrases_per_comment"],
+        delay_seconds=processing.get("delay_seconds_between_calls", 3),
+        rate_limit_retries=processing.get("rate_limit_retries", 3),
+        rate_limit_backoff_seconds=processing.get("rate_limit_backoff_seconds", 20))
     top = db.list_phrases(connection, sort="rank")[:5]
     values = db.stats(connection)
     return {

@@ -92,7 +92,7 @@ def fetch_video_title(video_id, api_key):
     return items[0]["snippet"]["title"]
 
 
-def fetch_comments(video_id, api_key, order="relevance", max_comments=500):
+def fetch_comments(video_id, api_key, order="relevance", max_comments=30):
     """Return a list of comment dicts for one video.
 
     Each dict: platform_comment_id, author, text, like_count, published_at.
