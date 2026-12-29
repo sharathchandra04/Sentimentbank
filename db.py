@@ -163,6 +163,17 @@ def mark_comment_processed(connection, comment_id, language, script):
     connection.commit()
 
 
+def reset_failed_comments(connection):
+    """Clear the error on every failed comment so it becomes eligible
+    for processing again. Returns how many were reset. Used by
+    `app.py retry-failed` after the cause of the failures is fixed."""
+    cursor = connection.execute(
+        "UPDATE comments SET process_error = NULL WHERE processed = 0 AND process_error IS NOT NULL"
+    )
+    connection.commit()
+    return cursor.rowcount
+
+
 def mark_comment_failed(connection, comment_id, error):
     connection.execute(
         "UPDATE comments SET process_error = ? WHERE id = ?",

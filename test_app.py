@@ -130,6 +130,25 @@ class ProcessorTests(TempDb):
         self.assertEqual(values["comments_failed"], 1)
         self.assertEqual(values["comments_processed"], 1)
 
+    def test_failed_comments_can_be_reset_and_retried(self):
+        # A failed comment is excluded from normal processing until its
+        # error is cleared; retry-failed must make it eligible again.
+        db.add_comment(self.connection, self.source["id"], "c1", None, "broken one")
+        def bad_send(prompt_text):
+            return "not json at all"
+        processor.process_comments(self.connection,
+                                   conversation=LLMConversation(send=bad_send))
+        self.assertEqual(db.stats(self.connection)["comments_failed"], 1)
+        self.assertEqual(db.unprocessed_comments(self.connection), [])
+        self.assertEqual(db.reset_failed_comments(self.connection), 1)
+        self.assertEqual(len(db.unprocessed_comments(self.connection)), 1)
+        def good_send(prompt_text):
+            return json.dumps({"language": ["English"], "script": ["Latin"], "phrases": []})
+        report = processor.process_comments(self.connection,
+                                            conversation=LLMConversation(send=good_send))
+        self.assertEqual(report["comments"], 1)
+        self.assertEqual(db.stats(self.connection)["comments_failed"], 0)
+
     def test_rank_clamped_and_tags_filtered(self):
         cleaned = processor._clean_phrase({
             "phrase": "some phrase", "rank": 42,

@@ -8,6 +8,7 @@
                                               testing without a YouTube key)
     python app.py process                     run the LLM on new comments
     python app.py run                         fetch, then process
+    python app.py retry-failed                clear errors on failed comments and process them again
     python app.py phrases [--sort rank|newest|az]
     python app.py phrase <id>                 a phrase, its comments, sources
     python app.py source <id>                 a source, its comments, phrases
@@ -137,6 +138,23 @@ def cmd_process(args):
     return 0
 
 
+def cmd_retry_failed(args):
+    connection, config = connect(args)
+    reset = db.reset_failed_comments(connection)
+    print(f"Reset {reset} failed comments; processing them now.")
+    if reset == 0:
+        return 0
+    report = processor.process_comments(
+        connection,
+        max_phrases=config["processing"]["max_phrases_per_comment"],
+        limit=args.limit,
+    )
+    print(f"Processed {report['comments']} comments, "
+          f"stored {report['phrases_stored']} phrase links, "
+          f"{report['failed']} failed.")
+    return 0
+
+
 def cmd_run(args):
     fetch_args = argparse.Namespace(db=args.db)
     code = cmd_fetch(fetch_args)
@@ -230,6 +248,7 @@ def main(argv=None):
     p = sub.add_parser("import-comments"); p.add_argument("source_id", type=int); p.add_argument("file"); p.set_defaults(func=cmd_import_comments)
     p = sub.add_parser("process"); p.add_argument("--limit", type=int); p.set_defaults(func=cmd_process)
     p = sub.add_parser("run"); p.add_argument("--limit", type=int); p.set_defaults(func=cmd_run)
+    p = sub.add_parser("retry-failed"); p.add_argument("--limit", type=int); p.set_defaults(func=cmd_retry_failed)
     p = sub.add_parser("phrases"); p.add_argument("--sort", default="rank", choices=["rank", "newest", "az"]); p.set_defaults(func=cmd_phrases)
     p = sub.add_parser("phrase"); p.add_argument("id", type=int); p.set_defaults(func=cmd_phrase)
     p = sub.add_parser("source"); p.add_argument("id", type=int); p.set_defaults(func=cmd_source)
