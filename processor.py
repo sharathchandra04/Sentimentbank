@@ -74,8 +74,9 @@ def _join_field(value):
 
 def process_comments(connection, conversation=None, max_phrases=prompts.DEFAULT_MAX_PHRASES,
                      limit=None, delay_seconds=None, rate_limit_retries=None,
-                     rate_limit_backoff_seconds=None):
-    """Process every unprocessed comment. Returns a small report dict.
+                     rate_limit_backoff_seconds=None, source_id=None):
+    """Process every unprocessed comment (or only one source's, when
+    source_id is given). Returns a small report dict.
 
     The pacing arguments are passed to the conversation when one is
     created here; None means "use the conversation defaults"."""
@@ -90,7 +91,7 @@ def process_comments(connection, conversation=None, max_phrases=prompts.DEFAULT_
         conversation = LLMConversation(max_phrases=max_phrases, **pacing)
     conversation.start()
 
-    pending = db.unprocessed_comments(connection, limit=limit)
+    pending = db.unprocessed_comments(connection, limit=limit, source_id=source_id)
     logger.info("Processing %d comments", len(pending))
     report = {"comments": 0, "phrases_stored": 0, "failed": 0}
     for comment in pending:
@@ -125,4 +126,24 @@ def process_comments(connection, conversation=None, max_phrases=prompts.DEFAULT_
             logger.warning("Comment %d failed: %s", comment["id"], error)
     logger.info("Processing finished: %(comments)d processed, "
                 "%(phrases_stored)d phrase links stored, %(failed)d failed", report)
+    return report
+
+
+def retry_failed_comments(connection, source_id=None, **kwargs):
+    """The retry mechanism for failed comments -- no refetching, the
+    comments are already in the database.
+
+    Clears the stored error on every failed comment (all sources, or
+    only one source's when source_id is given), which puts those
+    comments back into the processing queue, then processes them.
+    Accepts the same arguments as process_comments. Returns the
+    process_comments report plus "reset": how many failed comments
+    were put back into the queue."""
+    reset = db.reset_failed_comments(connection, source_id=source_id)
+    logger.info("Retry: %d failed comments back in the queue%s",
+                reset, f" (source {source_id})" if source_id is not None else "")
+    if reset == 0:
+        return {"reset": 0, "comments": 0, "phrases_stored": 0, "failed": 0}
+    report = process_comments(connection, source_id=source_id, **kwargs)
+    report["reset"] = reset
     return report

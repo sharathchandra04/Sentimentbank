@@ -149,6 +149,44 @@ class ProcessorTests(TempDb):
         self.assertEqual(report["comments"], 1)
         self.assertEqual(db.stats(self.connection)["comments_failed"], 0)
 
+    def test_retry_failed_comments_end_to_end(self):
+        db.add_comment(self.connection, self.source["id"], "c1", None, "broken one")
+        def bad_send(prompt_text):
+            return "not json at all"
+        processor.process_comments(self.connection,
+                                   conversation=LLMConversation(send=bad_send))
+        def good_send(prompt_text):
+            return json.dumps({"language": ["English"], "script": ["Latin"], "phrases": []})
+        report = processor.retry_failed_comments(
+            self.connection, conversation=LLMConversation(send=good_send))
+        self.assertEqual(report["reset"], 1)
+        self.assertEqual(report["comments"], 1)
+        self.assertEqual(db.stats(self.connection)["comments_failed"], 0)
+
+    def test_retry_failed_can_be_scoped_to_one_source(self):
+        other = db.add_source(self.connection, "https://youtu.be/ZZZZZZZZZZZ",
+                              "youtube", "ZZZZZZZZZZZ")
+        db.add_comment(self.connection, self.source["id"], "a1", None, "broken A")
+        db.add_comment(self.connection, other["id"], "b1", None, "broken B")
+        def bad_send(prompt_text):
+            return "not json at all"
+        processor.process_comments(self.connection,
+                                   conversation=LLMConversation(send=bad_send))
+        self.assertEqual(db.stats(self.connection)["comments_failed"], 2)
+        # Retry only the first source's comments: reset is scoped, and
+        # scoped processing must not touch the other source's comment.
+        def good_send(prompt_text):
+            return json.dumps({"language": ["English"], "script": ["Latin"], "phrases": []})
+        reset = db.reset_failed_comments(self.connection, source_id=self.source["id"])
+        self.assertEqual(reset, 1)
+        report = processor.process_comments(
+            self.connection, source_id=self.source["id"],
+            conversation=LLMConversation(send=good_send))
+        self.assertEqual(report["comments"], 1)
+        values = db.stats(self.connection)
+        self.assertEqual(values["comments_failed"], 1)   # source B still parked
+        self.assertEqual(values["comments_processed"], 1)
+
     def test_rank_clamped_and_tags_filtered(self):
         cleaned = processor._clean_phrase({
             "phrase": "some phrase", "rank": 42,

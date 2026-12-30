@@ -146,6 +146,8 @@ Other useful commands:
 .venv/bin/python app.py phrase <id>        # one phrase: its comments + sources
 .venv/bin/python app.py phrases --sort az  # sort phrases A-Z (also: newest)
 .venv/bin/python app.py backup             # upload the database to Drive
+.venv/bin/python app.py retry-failed       # retry ALL failed comments (no refetching)
+.venv/bin/python app.py retry-failed --source 2   # retry only source #2's failed comments
 ```
 
 No-key testing: if you have no YouTube key yet, put comments in a text
@@ -193,6 +195,7 @@ ignored.
 ```
 codeac10 <youtube-link>           process this video / Short
 codeac10 --link <youtube-link>    same, with the --link flag
+codeac10 --retry-failed [id]      retry failed comments (all, or one source's; no refetching)
 codeac10 --backup database        upload the database to Google Drive
 ```
 

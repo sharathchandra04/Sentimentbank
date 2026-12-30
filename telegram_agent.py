@@ -10,6 +10,7 @@ configurable, "codeac10" by default):
 
     codeac10 <youtube-link>          process this video / Short
     codeac10 --link <youtube-link>   same, with the --link flag
+    codeac10 --retry-failed [id]     retry failed comments (all, or one source's)
     codeac10 --backup database       upload the database to Google Drive
 
 A link command starts the work: the link is extracted, added as a
@@ -61,10 +62,12 @@ DEFAULT_TRIGGER = "codeac10"
 
 # --------------------------------------------------------------------------
 # Message parsing:
-#   "codeac10 <link>"            -> ("link", link)
-#   "codeac10 --link <link>"     -> ("link", link)
-#   "codeac10 --backup database" -> ("backup", None)
-#   anything else                -> None
+#   "codeac10 <link>"              -> ("link", link)
+#   "codeac10 --link <link>"       -> ("link", link)
+#   "codeac10 --backup database"   -> ("backup", None)
+#   "codeac10 --retry-failed"      -> ("retry", None)   all failed comments
+#   "codeac10 --retry-failed 2"    -> ("retry", 2)      source 2's only
+#   anything else                  -> None
 # --------------------------------------------------------------------------
 
 def parse_command(text, trigger=DEFAULT_TRIGGER):
@@ -87,6 +90,11 @@ def parse_command(text, trigger=DEFAULT_TRIGGER):
     if rest[0].lower() == "--backup" and (
             len(rest) == 1 or (len(rest) == 2 and rest[1].lower() == "database")):
         return ("backup", None)
+    if rest[0].lower() == "--retry-failed":
+        if len(rest) == 1:
+            return ("retry", None)
+        if len(rest) == 2 and rest[1].isdigit():
+            return ("retry", int(rest[1]))
     return None
 
 
@@ -95,6 +103,7 @@ def help_text(trigger=DEFAULT_TRIGGER):
         "Commands:\n"
         f"{trigger} <youtube-link>\n"
         f"{trigger} --link <youtube-link>\n"
+        f"{trigger} --retry-failed [source-id]   (retry failed comments; no refetching)\n"
         f"{trigger} --backup database   (uploads the database to Google Drive)"
     )
 
@@ -206,8 +215,27 @@ def run_backup(config, db_path):
     return drive_backup.backup_database(config, db_path=db_path)
 
 
+def run_retry_failed(connection, config, source_id=None):
+    processing = config["processing"]
+    return processor.retry_failed_comments(
+        connection, source_id=source_id,
+        max_phrases=processing["max_phrases_per_comment"],
+        delay_seconds=processing.get("delay_seconds_between_calls", 3),
+        rate_limit_retries=processing.get("rate_limit_retries", 3),
+        rate_limit_backoff_seconds=processing.get("rate_limit_backoff_seconds", 20))
+
+
+def format_retry_summary(result, source_id=None):
+    scope = f" (source #{source_id})" if source_id is not None else ""
+    if result["reset"] == 0:
+        return f"No failed comments to retry{scope}."
+    return (f"Retried{scope}: {result['reset']} failed comments back in the queue, "
+            f"{result['comments']} processed, {result['phrases_stored']} phrase links "
+            f"stored, {result['failed']} failed again.")
+
+
 def handle_message(text, chat_id, config, connection, runner=run_pipeline_for_link,
-                   backup_runner=run_backup, db_path=None):
+                   backup_runner=run_backup, db_path=None, retry_runner=run_retry_failed):
     """Decide the reply for one incoming message. Returns the reply text,
     or None when the message must be ignored (wrong chat)."""
     allowed = str(config["telegram"].get("allowed_chat_id") or "").strip()
@@ -231,6 +259,12 @@ def handle_message(text, chat_id, config, connection, runner=run_pipeline_for_li
     if parsed is None:
         return help_text(trigger)
     action, value = parsed
+    if action == "retry":
+        try:
+            return format_retry_summary(retry_runner(connection, config, value),
+                                        source_id=value)
+        except Exception as error:  # report the failure in chat, keep polling
+            return f"Retry failed: {error}"
     if action == "backup":
         try:
             if db_path is None:

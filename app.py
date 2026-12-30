@@ -8,7 +8,8 @@
                                               testing without a YouTube key)
     python app.py process                     run the LLM on new comments
     python app.py run                         fetch, then process
-    python app.py retry-failed                clear errors on failed comments and process them again
+    python app.py retry-failed [--source ID]  clear errors on failed comments and process them again
+                                              (no refetching; --source limits it to one video)
     python app.py phrases [--sort rank|newest|az]
     python app.py phrase <id>                 a phrase, its comments, sources
     python app.py source <id>                 a source, its comments, phrases
@@ -155,17 +156,16 @@ def cmd_process(args):
 
 def cmd_retry_failed(args):
     connection, config = connect(args)
-    reset = db.reset_failed_comments(connection)
-    print(f"Reset {reset} failed comments; processing them now.")
-    if reset == 0:
-        return 0
-    report = processor.process_comments(
+    scope = f" for source #{args.source}" if args.source else ""
+    report = processor.retry_failed_comments(
         connection,
+        source_id=args.source,
         max_phrases=config["processing"]["max_phrases_per_comment"],
         limit=args.limit,
         **pacing_kwargs(config),
     )
-    print(f"Processed {report['comments']} comments, "
+    print(f"Reset {report['reset']} failed comments{scope}; "
+          f"processed {report['comments']}, "
           f"stored {report['phrases_stored']} phrase links, "
           f"{report['failed']} failed.")
     return 0
@@ -264,7 +264,7 @@ def main(argv=None):
     p = sub.add_parser("import-comments"); p.add_argument("source_id", type=int); p.add_argument("file"); p.set_defaults(func=cmd_import_comments)
     p = sub.add_parser("process"); p.add_argument("--limit", type=int); p.set_defaults(func=cmd_process)
     p = sub.add_parser("run"); p.add_argument("--limit", type=int); p.set_defaults(func=cmd_run)
-    p = sub.add_parser("retry-failed"); p.add_argument("--limit", type=int); p.set_defaults(func=cmd_retry_failed)
+    p = sub.add_parser("retry-failed"); p.add_argument("--limit", type=int); p.add_argument("--source", type=int, help="only this source's failed comments"); p.set_defaults(func=cmd_retry_failed)
     p = sub.add_parser("phrases"); p.add_argument("--sort", default="rank", choices=["rank", "newest", "az"]); p.set_defaults(func=cmd_phrases)
     p = sub.add_parser("phrase"); p.add_argument("id", type=int); p.set_defaults(func=cmd_phrase)
     p = sub.add_parser("source"); p.add_argument("id", type=int); p.set_defaults(func=cmd_source)

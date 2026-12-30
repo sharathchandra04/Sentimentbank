@@ -39,6 +39,7 @@ on first setup. Commands:
 ```
 codeac10 <youtube-link>          process this video / Short
 codeac10 --link <youtube-link>   same, with the --link flag
+codeac10 --retry-failed [id]     retry failed comments (all, or one source's)
 codeac10 --backup database       upload the database to Google Drive
 ```
 

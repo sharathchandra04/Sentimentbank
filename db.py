@@ -146,11 +146,16 @@ def add_comment(connection, source_id, platform_comment_id, author, text,
     return cursor.rowcount == 1
 
 
-def unprocessed_comments(connection, limit=None):
-    sql = "SELECT * FROM comments WHERE processed = 0 AND process_error IS NULL ORDER BY id"
+def unprocessed_comments(connection, limit=None, source_id=None):
+    sql = "SELECT * FROM comments WHERE processed = 0 AND process_error IS NULL"
+    params = []
+    if source_id is not None:
+        sql += " AND source_id = ?"
+        params.append(int(source_id))
+    sql += " ORDER BY id"
     if limit:
         sql += f" LIMIT {int(limit)}"
-    rows = connection.execute(sql).fetchall()
+    rows = connection.execute(sql, params).fetchall()
     return [dict(row) for row in rows]
 
 
@@ -163,13 +168,18 @@ def mark_comment_processed(connection, comment_id, language, script):
     connection.commit()
 
 
-def reset_failed_comments(connection):
-    """Clear the error on every failed comment so it becomes eligible
-    for processing again. Returns how many were reset. Used by
-    `app.py retry-failed` after the cause of the failures is fixed."""
-    cursor = connection.execute(
-        "UPDATE comments SET process_error = NULL WHERE processed = 0 AND process_error IS NOT NULL"
-    )
+def reset_failed_comments(connection, source_id=None):
+    """Clear the error on failed comments so they become eligible for
+    processing again -- all of them, or only one source's when
+    source_id is given. Returns how many were reset. Used by the
+    retry-failed paths after the cause of the failures is fixed."""
+    sql = ("UPDATE comments SET process_error = NULL "
+           "WHERE processed = 0 AND process_error IS NOT NULL")
+    params = []
+    if source_id is not None:
+        sql += " AND source_id = ?"
+        params.append(int(source_id))
+    cursor = connection.execute(sql, params)
     connection.commit()
     return cursor.rowcount
 

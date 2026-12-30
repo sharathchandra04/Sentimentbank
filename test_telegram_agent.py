@@ -22,6 +22,14 @@ class ParseCommandTests(unittest.TestCase):
         link = "https://www.youtube.com/shorts/dQw4w9WgXcQ"
         self.assertEqual(telegram_agent.parse_command(f"codeac10 --link {link}"), ("link", link))
 
+    def test_retry_formats(self):
+        self.assertEqual(telegram_agent.parse_command("codeac10 --retry-failed"),
+                         ("retry", None))
+        self.assertEqual(telegram_agent.parse_command("codeac10 --retry-failed 2"),
+                         ("retry", 2))
+        self.assertIsNone(telegram_agent.parse_command("codeac10 --retry-failed abc"))
+        self.assertIsNone(telegram_agent.parse_command("codeac10 --retry-failed 2 extra"))
+
     def test_backup_format(self):
         self.assertEqual(telegram_agent.parse_command("codeac10 --backup database"),
                          ("backup", None))
@@ -91,6 +99,35 @@ class HandleMessageTests(unittest.TestCase):
                 "folder_name": "Sentimentbank Backups",
                 "web_view_link": "https://drive.google.com/file/d/xyz/view",
                 "size_bytes": 12345}
+
+    def fake_retry_runner(self, connection, config, source_id=None):
+        self.retried_source = source_id
+        return {"reset": 5, "comments": 4, "phrases_stored": 3, "failed": 1}
+
+    def test_retry_command_all_sources(self):
+        reply = telegram_agent.handle_message(
+            "codeac10 --retry-failed", chat_id=123, config=make_config(),
+            connection=None, runner=self.fake_runner,
+            retry_runner=self.fake_retry_runner)
+        self.assertIsNone(self.retried_source)
+        self.assertIn("5 failed comments back in the queue", reply)
+        self.assertIn("4 processed", reply)
+
+    def test_retry_command_one_source(self):
+        reply = telegram_agent.handle_message(
+            "codeac10 --retry-failed 2", chat_id=123, config=make_config(),
+            connection=None, runner=self.fake_runner,
+            retry_runner=self.fake_retry_runner)
+        self.assertEqual(self.retried_source, 2)
+        self.assertIn("(source #2)", reply)
+
+    def test_retry_with_nothing_failed(self):
+        def empty_retry(connection, config, source_id=None):
+            return {"reset": 0, "comments": 0, "phrases_stored": 0, "failed": 0}
+        reply = telegram_agent.handle_message(
+            "codeac10 --retry-failed", chat_id=123, config=make_config(),
+            connection=None, runner=self.fake_runner, retry_runner=empty_retry)
+        self.assertIn("No failed comments to retry", reply)
 
     def test_backup_command_uploads_and_reports_link(self):
         reply = telegram_agent.handle_message(
